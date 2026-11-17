@@ -1,0 +1,109 @@
+// 2-Clause BSD(FreeBSD) License
+//
+// Copyright (c) 2026 kripiron.
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+// 1. Redistributions of source code must retain the above copyright notice,
+// this list of conditions and the following disclaimer.
+//
+// 2. Redistributions in binary form must reproduce the above copyright notice,
+// this list of conditions and the following disclaimer in the documentation
+// and/or other materials provided with the distribution.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS IS”
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
+//
+//
+
+export module cuprum.module_system.mod;
+
+import std;
+
+namespace Cuprum::ModuleSystem {
+  export struct ApiVersionType{ 
+    std::uint32_t major;
+    std::uint32_t minor;
+    // Min major version supported
+    std::uint32_t min_api_ver;
+  };
+
+  export constexpr auto API_VERSION = ApiVersionType{ .major=1, .minor=0, .min_api_ver=1 };
+
+  export enum ctx{ // NOLINT
+    INFO=0,
+    WARN=1,
+    ERROR=2,
+  };
+
+  export struct ServerServices {
+    void* ctx;
+
+    void (*log)(void* ctx, int level, const char* msg);
+
+    std::uint64_t (*now_ms)(void* ctx);
+
+    void (*emit_event)(void* ctx, const char* topic, const void* data, std::size_t size);
+  };
+
+  export struct ModuleDescriptor {
+    std::uint32_t api_major;
+    std::uint32_t api_minor;
+    std::uint32_t api_minim;
+    const char* name;
+    const char* version;
+    const char* author;
+  };
+
+  // NOLINTNEXTLINE
+  export struct Module {
+    virtual ~Module() = default;
+
+    virtual bool on_load() = 0; // NOLINT
+    virtual void on_unload() = 0;
+    virtual void on_tick(double seconds) = 0;
+
+    virtual void on_event(const char* topic, const void* data, std::size_t size) {}
+  };
+
+  export using module_t = Module;
+} // namespace Cuprum::ModuleSystem
+
+struct ModuleDescriptor {
+    std::uint32_t api_major;
+    std::uint32_t api_minor;
+    std::uint32_t api_minim;
+    const char* name;
+    const char* version;
+    const char* author;
+};
+
+struct ServerServices {
+    void* context;
+
+    void (*log)(void* ctx, int level, const char* msg);
+
+    std::uint64_t (*now_ms)(void* ctx);
+
+    void (*emit_event)(void* ctx, const char* topic, const void* data, std::size_t size);
+  };
+using Module = Cuprum::ModuleSystem::module_t;
+
+export extern "C" {
+    using GetDescriptorFn = const ModuleDescriptor* (*)();
+    using CreatePluginFn  = Module* (*)(ServerServices*);
+    using DestroyPluginFn = void (*)(Module*);
+
+    constexpr const char* SYM_DESCRIPTOR = "module_descriptor";
+    constexpr const char* SYM_CREATE     = "module_create";
+    constexpr const char* SYM_DESTROY    = "module_destroy";
+}

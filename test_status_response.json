@@ -1,0 +1,14 @@
+{
+    "version": {
+        "name": "26.3",
+        "protocol": 777
+    },
+    "players": {
+        "max": 20,
+        "online": 10
+    },
+    "description": {
+        "text": "Yappy! It works!"
+    },
+    "enforcesSecureChat": false
+}

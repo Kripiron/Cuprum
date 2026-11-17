@@ -1,0 +1,13 @@
+CompileFlags:
+    Add: ["-std=c++26"]
+    CompilationDatabase: C:/Users/Kripiron/Desktop/Cuprum/Cuprum/build/Release/
+
+Index:
+    Background: Skip
+
+Diagnostics:
+    ClangTidy:
+        Add: [ modernize*, bugprone*, concurrency*, cppcoreguidelines*, llvm-namespace-comment, misc-include-cleaner, performance-enum-size, performance-inefficient-string-concatenation, performance-move-constructor-init, portability-simd-intrinsics, portability-std-allocator-const, readability-function-size, readability-function-cognitive-complexity, readability-identifier-length, readability-magic-numbers ]
+
+Documentation:
+    CommentFormat: Doxygen
