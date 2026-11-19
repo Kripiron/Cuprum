@@ -6,7 +6,7 @@ import cuprum.module_system.mod;
 import cuprum.utils.dynamic_loader;
 
 namespace Cuprum::ModuleSystem::Manager {
-class ModuleManager {
+export class ModuleManager {
 public:
   ~ModuleManager() = default;
 

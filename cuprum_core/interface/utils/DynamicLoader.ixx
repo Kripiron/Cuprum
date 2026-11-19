@@ -30,33 +30,34 @@ export module cuprum.utils.dynamic_loader;
 import std;
 
 namespace Cuprum::Utils::DynamicLoader {
-class DynamicLibrary {
+export class DynamicLibrary {
 public:
-    DynamicLibrary() = default;
-    explicit DynamicLibrary(const std::filesystem::path& path);
-    ~DynamicLibrary();
+  DynamicLibrary() = default;
+  explicit DynamicLibrary(const std::filesystem::path &path);
+  ~DynamicLibrary();
 
-    DynamicLibrary(const DynamicLibrary&)            = delete;
-    DynamicLibrary& operator=(const DynamicLibrary&) = delete;
-    DynamicLibrary(DynamicLibrary&&) noexcept;
-    DynamicLibrary& operator=(DynamicLibrary&&) noexcept;
+  DynamicLibrary(const DynamicLibrary &) = delete;
+  DynamicLibrary &operator=(const DynamicLibrary &) = delete;
+  DynamicLibrary(DynamicLibrary &&) noexcept;
+  DynamicLibrary &operator=(DynamicLibrary &&) noexcept;
 
-    bool is_open() const noexcept { return handle_ != nullptr; }
-    void close() noexcept;
+  [[nodiscard]] auto is_open() const noexcept -> bool {
+    return handle_ != nullptr;
+  }
+  void close() noexcept;
 
-    void* raw_symbol(const char* name) const noexcept;
+  [[nodiscard]] auto raw_symbol(const char *name) const noexcept -> void *;
 
-    template<typename Fn>
-    Fn symbol(const char* name) const noexcept {
-        return reinterpret_cast<Fn>(raw_symbol(name));
-    }
+  template <typename Fn> auto symbol(const char *name) const noexcept -> Fn {
+    return reinterpret_cast<Fn>(raw_symbol(name));
+  }
 
-    std::string last_error() const;
+  [[nodiscard]] auto last_error() const -> std::string;
 
 private:
-    void* handle_ = nullptr;
+  void *handle_ = nullptr;
 #ifdef _WIN32
-    std::string win_error_;
+  std::string win_error_;
 #endif
 };
-}
+} // namespace Cuprum::Utils::DynamicLoader

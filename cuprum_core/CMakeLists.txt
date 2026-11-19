@@ -58,6 +58,7 @@ target_sources(Cuprum PUBLIC FILE_SET modules TYPE CXX_MODULES BASE_DIRS interfa
         interface/utils/Types.ixx
         interface/module_system/Module.ixx
         interface/module_system/Manager.ixx
+        interface/utils/Logger.ixx
       )
       target_compile_options(Cuprum PUBLIC -g -O0)
 target_link_libraries(Cuprum PUBLIC ${LINK_LIBRARIES})

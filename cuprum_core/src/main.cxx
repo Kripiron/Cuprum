@@ -28,11 +28,16 @@
 import std;
 import cuprum.module_system.mod;
 import cuprum.module_system.manager;
+import cuprum.config;
+
 auto main() -> int {
   using namespace std::literals;
   std::println(std::cout, "================= Cuprum CLI =================\n"sv);
 
-  auto server = 0; 
+  auto server = 0;
+  auto config = Cuprum::init_config();
+  auto manager = Cuprum::ModuleSystem::Manager::ModuleManager::init(&config);
+  manager.load_modules();
 
   return 0;
 }

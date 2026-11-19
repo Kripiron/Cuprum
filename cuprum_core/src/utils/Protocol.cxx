@@ -16,7 +16,7 @@ auto interpret_packet(Packet packet, PacketPoolType pool_type)
   }
 };
 
-// Интерпретация handshake пакета
+//! Интерпретация handshake пакета
 auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   auto len = packet.length;
   auto data_view = std::span<std::byte>(packet.data);
