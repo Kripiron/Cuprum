@@ -46,6 +46,7 @@ add_executable(Cuprum
         src/main.cxx
         src/utils/Protocol.cxx
         src/utils/DynamicLoader.cxx
+        src/module_system/Manager.cxx
       )
 target_compile_features(Cuprum PUBLIC cxx_std_26)
 target_sources(Cuprum PUBLIC FILE_SET modules TYPE CXX_MODULES BASE_DIRS interface FILES

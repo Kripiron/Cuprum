@@ -76,33 +76,28 @@ namespace Cuprum::ModuleSystem {
   };
 
   export using module_t = Module;
+  export using module_ptr = module_t*;
+  export using module_uptr = std::unique_ptr<module_t>;
+  export using module_sptr = std::shared_ptr<module_t>;
+
+  export using services_t = ServerServices;
+  export using services_ptr = services_t*;
+  export using services_uptr = std::unique_ptr<services_t>;
+  export using services_sptr = std::shared_ptr<services_t>;
+
+  export using descriptor_t = ModuleDescriptor;
+  export using descriptor_ptr = descriptor_t*;
+  export using descriptor_uptr = std::unique_ptr<descriptor_t>;
+  export using descriptor_sptr = std::shared_ptr<descriptor_t>;
+
+  export extern "C" {
+    using descriptorFn = const descriptor_ptr (*)();
+    using createModuleFn = module_ptr (*)(services_ptr);
+    using destroyModuleFn = void (*)(module_ptr);
+  };
 } // namespace Cuprum::ModuleSystem
 
-struct ModuleDescriptor {
-    std::uint32_t api_major;
-    std::uint32_t api_minor;
-    std::uint32_t api_minim;
-    const char* name;
-    const char* version;
-    const char* author;
-};
-
-struct ServerServices {
-    void* context;
-
-    void (*log)(void* ctx, int level, const char* msg);
-
-    std::uint64_t (*now_ms)(void* ctx);
-
-    void (*emit_event)(void* ctx, const char* topic, const void* data, std::size_t size);
-  };
-using Module = Cuprum::ModuleSystem::module_t;
-
 export extern "C" {
-    using GetDescriptorFn = const ModuleDescriptor* (*)();
-    using CreatePluginFn  = Module* (*)(ServerServices*);
-    using DestroyPluginFn = void (*)(Module*);
-
     constexpr const char* SYM_DESCRIPTOR = "module_descriptor";
     constexpr const char* SYM_CREATE     = "module_create";
     constexpr const char* SYM_DESTROY    = "module_destroy";
