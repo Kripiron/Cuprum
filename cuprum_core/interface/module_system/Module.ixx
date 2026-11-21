@@ -93,10 +93,10 @@ export using descriptor_ptr = descriptor_t *;
 export using descriptor_uptr = std::unique_ptr<descriptor_t>;
 export using descriptor_sptr = std::shared_ptr<descriptor_t>;
 
-export extern "C" {
-  using descriptorFn = const descriptor_ptr (*)();
-  using createModuleFn = module_ptr (*)(services_ptr);
-  using destroyModuleFn = void (*)(module_ptr);
+extern "C" {
+  export using descriptorFn = const descriptor_ptr (*)();
+  export using createModuleFn = module_ptr (*)(services_ptr);
+  export using destroyModuleFn = void (*)(module_ptr);
 };
 } // namespace Cuprum::ModuleSystem
 
