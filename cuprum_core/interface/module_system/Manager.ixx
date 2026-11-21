@@ -22,7 +22,7 @@ public:
 private:
   ModuleManager(std::filesystem::path path, std::vector<std::string> name)
       : modules_path{path}, modules_name{name} {}
-  std::vector<module_ptr> loaded_modules;
+  std::unordered_map<descriptor_ptr, module_ptr> loaded_modules;
   std::filesystem::path modules_path;
   std::vector<std::string> modules_name;
 };
