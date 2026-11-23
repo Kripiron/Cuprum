@@ -24,6 +24,8 @@
 // POSSIBILITY OF SUCH DAMAGE.
 //
 //
+export module cuprum.module_system.manager;
+
 import std;
 import cuprum.config;
 import cuprum.module_system.mod;
@@ -41,7 +43,7 @@ public:
 
   static auto init(Cuprum::Config *config) -> ModuleManager;
 
-  auto load_modules() -> ModuleManager;
+  auto load_modules(services_ptr services) -> ModuleManager;
 
 private:
   ModuleManager(std::filesystem::path path, std::vector<std::string> name)

@@ -37,7 +37,8 @@ auto main() -> int {
   auto server = 0;
   auto config = Cuprum::init_config();
   auto manager = Cuprum::ModuleSystem::Manager::ModuleManager::init(&config);
-  manager.load_modules();
+
+  manager.load_modules(nullptr);
 
   return 0;
 }

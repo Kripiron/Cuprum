@@ -16,6 +16,7 @@ auto ModuleManager::init(Cuprum::Config *config) -> ModuleManager {
 }
 
 auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
+  if (services == nullptr) { std::println("Internal error"); std::exit(1); }
   for (const auto &name : this->modules_name) {
     Cuprum::Utils::log((this->modules_path / name).string());
     auto file = this->modules_path / name;
