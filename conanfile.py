@@ -11,8 +11,6 @@ class CuprumRecipe(ConanFile):
 
     def generate(self):
         tc = CMakeToolchain(self, generator="Ninja")
-        tc.variables["CMAKE_C_COMPILER"]   = "clang"
-        tc.variables["CMAKE_CXX_COMPILER"] = "clang++"
         tc.generate()
 
     def layout(self):

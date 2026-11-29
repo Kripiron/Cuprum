@@ -16,29 +16,27 @@ auto ModuleManager::init(Cuprum::Config *config) -> ModuleManager {
 }
 
 auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
-  if (services == nullptr) { std::println("Internal error"); std::exit(1); }
+  if (services == nullptr) { Cuprum::Utills::fatal("Internal error"); std::exit(1); }
   for (const auto &name : this->modules_name) {
     Cuprum::Utils::log((this->modules_path / name).string());
     auto file = this->modules_path / name;
     if (!std::filesystem::exists(file) ||
         !std::filesystem::is_directory(file)) { // Links are allowed
-      Cuprum::Utils::log(
+      Cuprum::Utils::fatal(
           std::format(
-              "Module file not found! HINT: {}.(a/dylib/lib/dll/cdylib)", name),
-          Utils::LogLevel::FATAL);
+              "Module file not found! HINT: {}.(a/dylib/lib/dll/cdylib)", name));
       std::exit(1); // NOLINT(concurrency-mt-unsafe) because modules loading in
                     // one thread anyway
     }
 
     auto loader = Cuprum::Utils::DynamicLoader::DynamicLibrary{file};
     if (!loader.is_open()) {
-      Cuprum::Utils::log(loader.last_error(), Utils::LogLevel::FATAL);
+      Cuprum::Utils::fatal(loader.last_error());
     }
     auto descFn = loader.symbol<descriptorFn>("get_descriptor");
     if (descFn == nullptr) {
-      Cuprum::Utils::log(
-          std::format("Function get_descriptor not found at Module: {}", name),
-          Utils::LogLevel::FATAL);
+      Cuprum::Utils::fatal(
+          std::format("Function get_descriptor not found at Module: {}", name));
     }
     auto descFnAddr = reinterpret_cast<std::uintptr_t>(descFn);
     Utils::debug(
@@ -46,15 +44,13 @@ auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
                     name, descFnAddr));
     auto descriptor = descFn();
     if (descriptor == nullptr) {
-      Cuprum::Utils::log(
-          std::format("Module Descriptor not found for {}", name),
-          Utils::LogLevel::FATAL);
+      Cuprum::Utils::fatal(
+          std::format("Module Descriptor not found for {}", name));
       loader.close();
       std::exit(1);
     }
     if (descriptor->api_major < API_VERSION.min_api_ver) {
-      Cuprum::Utils::log(std::format("Module api not supported"),
-                         Utils::LogLevel::FATAL);
+      Cuprum::Utils::fatal(std::format("Module api not supported"));
       loader.close();
       std::exit(1);
     }
@@ -62,17 +58,15 @@ auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
     auto createFn =
         loader.symbol<ModuleSystem::createModuleFn>("create_module");
     if (createFn == nullptr) {
-      Cuprum::Utils::log(
-          std::format("create_module function not found at {}", name),
-          Utils::LogLevel::FATAL);
+      Cuprum::Utils::fatal(
+          std::format("create_module function not found at {}", name));
     }
 
     auto destroyFn =
         loader.symbol<ModuleSystem::destroyModuleFn>("destroy_module");
     if (destroyFn == nullptr) {
-      Cuprum::Utils::log(
-          std::format("destroy_module function not found at {}", name),
-          Utils::LogLevel::FATAL);
+      Cuprum::Utils::fatal(
+          std::format("destroy_module function not found at {}", name));
     }
 
     auto module = createFn(services);

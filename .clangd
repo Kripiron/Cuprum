@@ -1,7 +1,7 @@
 CompileFlags:
-    Add: ["-std=c++26"]
-    CompilationDatabase: Cuprum/build/Release/
-
+    Compiler: gcc
+    Add: ["-std=c++26" ]
+    CompilationDatabase: build/Release/
 Index:
     Background: Skip
 
