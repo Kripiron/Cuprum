@@ -41,16 +41,24 @@ public:
   ModuleManager(ModuleManager &&) = default;
   ModuleManager &operator=(ModuleManager &&) = default;
 
-  static auto init(Cuprum::Config *config) -> ModuleManager;
+  static auto init(Cuprum::Config *config, services_ptr services) -> ModuleManager;
 
-  auto load_modules(services_ptr services) -> ModuleManager;
+  auto get_module(std::size_t at) noexcept -> std::optional<module_ptr> {
+    if (at > loaded_modules.size()) return std::nullopt_t;
+    return loaded_modules[at];
+  }
+
+  auto get_module(std::string_view name) noexcept -> std::optional<module_ptr> {
+    return ;
+  }
+
+  auto get_descriptor()
 
 private:
-  ModuleManager(std::filesystem::path path, std::vector<std::string> name)
-      : modules_path{path}, modules_name{name} {}
-  std::unordered_map<descriptor_ptr, module_ptr> loaded_modules;
-  std::filesystem::path modules_path;
-  std::vector<std::string> modules_name;
+  ModuleManager() {}
+  auto load_modules(services_ptr services, std::filesystem::path module_path, std::span<std::string_view> module_name);
+  std::vector<descriptor_ptr> descriptors;
+  std::vector<module_ptr> loaded_modules;
 };
 
 } // namespace Cuprum::ModuleSystem::Manager

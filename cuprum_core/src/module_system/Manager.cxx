@@ -10,16 +10,27 @@ import std;
 
 namespace Cuprum::ModuleSystem::Manager {
 
-auto ModuleManager::init(Cuprum::Config *config) -> ModuleManager {
-  auto res = ModuleManager(config->module_path, config->modules_name);
+auto ModuleManager::init(Cuprum::Config *config, services_ptr services) -> ModuleManager {
+  auto res = ModuleManager{};
+  if (services == nullptr) {
+    Cuprum::Utils::fatal("Internal contract error: ServerServices are nullptr. Pls, say about it to developers. Thanks! =^-^=");
+    exit(-1);
+  }
+
+  res.load_modules(services, config->modules_path, config->modules_name);
+
   return res;
 }
 
-auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
-  if (services == nullptr) { std::println("Internal error"); std::exit(1); }
-  for (const auto &name : this->modules_name) {
-    Cuprum::Utils::log((this->modules_path / name).string());
-    auto file = this->modules_path / name;
+auto ModuleManager::load_modules(services_ptr services, std::filesystem::path module_path, std::span<std::string_view> module_name) {
+  auto modules_count = module_name.size();
+
+  this->descriptors.reserve(modules_count);
+  this->loaded_modules.reserve(modules_count);
+  
+  for (const auto &name : module_name) {
+    Cuprum::Utils::log((module_path / name).string());
+    auto file = module_path / name;
     if (!std::filesystem::exists(file) ||
         !std::filesystem::is_directory(file)) { // Links are allowed
       Cuprum::Utils::log(
@@ -39,6 +50,7 @@ auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
       Cuprum::Utils::log(
           std::format("Function get_descriptor not found at Module: {}", name),
           Utils::LogLevel::FATAL);
+      loader.close();
     }
     auto descFnAddr = reinterpret_cast<std::uintptr_t>(descFn);
     Utils::debug(
@@ -59,12 +71,16 @@ auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
       std::exit(1);
     }
 
+    this->descriptors.push_back(descriptor);
+
     auto createFn =
         loader.symbol<ModuleSystem::createModuleFn>("create_module");
     if (createFn == nullptr) {
       Cuprum::Utils::log(
           std::format("create_module function not found at {}", name),
           Utils::LogLevel::FATAL);
+      loader.close();
+      std::exit(-1);
     }
 
     auto destroyFn =
@@ -73,9 +89,14 @@ auto ModuleManager::load_modules(services_ptr services) -> ModuleManager {
       Cuprum::Utils::log(
           std::format("destroy_module function not found at {}", name),
           Utils::LogLevel::FATAL);
+      loader.close();
+      std::exit(-1);
     }
 
     auto module = createFn(services);
+    auto mup = module_uptr{module, destroyFn};
+
+    this->loaded_modules.push_back(mup);
   }
 }
 } // namespace Cuprum::ModuleSystem::Manager

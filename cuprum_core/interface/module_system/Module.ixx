@@ -41,19 +41,21 @@ export constexpr auto API_VERSION =
     ApiVersionType{.major = 1, .minor = 0, .min_api_ver = 1};
 
 export enum log_level { // NOLINT
-  INFO = 0,
-  WARN = 1,
-  ERROR = 2,
+  DEBUG = 0,
+  INFO = 1,
+  WARN = 2,
+  ERROR = 3,
+  FATAL = 4
 };
 
 export struct ServerServices {
-  void *ctx;
+  void *self_;
 
-  void (*log)(void *ctx, int level, const char *msg);
+  void (*log)(void *self_, std::uint8_t level, const char *msg);
 
-  std::uint64_t (*now_ms)(void *ctx);
+  std::uint64_t (*now_ms)(void *self_);
 
-  void (*emit_event)(void *ctx, const char *topic, const void *data,
+  void (*emit_event)(void *self_, const char *topic, const void *data,
                      std::size_t size);
 };
 
@@ -63,7 +65,6 @@ export struct ModuleDescriptor {
   std::uint32_t api_minim;
   const char *name;
   const char *version;
-  const char *author;
 };
 
 //! Internal module API
@@ -80,8 +81,8 @@ export struct Module { // NOLINT
 
 export using module_t = Module;
 export using module_ptr = module_t *;
-export using module_uptr = std::unique_ptr<module_t>;
-export using module_sptr = std::shared_ptr<module_t>;
+export using module_uptr = std::unique_ptr<module_t, void (*)(module_ptr)>;
+// export using module_sptr = std::shared_ptr<module_t, void (*)(module_ptr)>;
 
 export using services_t = ServerServices;
 export using services_ptr = services_t *;
