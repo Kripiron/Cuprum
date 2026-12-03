@@ -24,26 +24,47 @@
 // POSSIBILITY OF SUCH DAMAGE.
 //
 //
-
-export module cuprum.utils.types;
+module;
+#include <optional>
+export module cuprum.module_system.manager;
 
 import std;
+import cuprum.config;
+import cuprum.module_system.mod;
+import cuprum.utils.dynamic_loader;
 
-namespace Cuprum::Utils::Types {
-  export using fn_vtable_t = void*[];
-  export using fn_vtable_uptr = std::unique_ptr<fn_vtable_t>;
-  export using fn_vtable_sptr = std::shared_ptr<fn_vtable_t>;
+namespace Cuprum::ModuleSystem::Manager {
+export class ModuleManager {
+public:
+  ~ModuleManager() = default;
 
-#ifdef __cpp_impl_reflection
-  export template <typename E>
-  requires std::is_enum_v<E>
-  constexpr std::string_view enum_to_string(E value) {
-      template for (constexpr auto e : std::define_static_array(std::meta::enumerators_of(^^E))) {
-          if (value == [:e:]) {
-            return std::meta::identifier_of(e);
-          }
-      }
-    return "<unknown>";
-}
-#endif
-}
+  ModuleManager(const ModuleManager &) = delete;
+  auto operator=(const ModuleManager &) -> ModuleManager & = delete;
+  ModuleManager(ModuleManager &&) = default;
+  auto operator=(ModuleManager &&) -> ModuleManager & = default;
+
+  static auto init(Cuprum::Config *config, services_ptr services)
+      -> ModuleManager;
+
+  auto get_module(std::size_t at) noexcept -> std::optional<module_ptr> {
+    if (at > loaded_modules.size()) {
+      return std::nullopt;
+    }
+    return loaded_modules[at].get();
+  }
+
+  auto get_module(std::string_view name) noexcept -> std::optional<module_ptr> {
+    return std::nullopt;
+  }
+
+  auto get_descriptor();
+
+private:
+  ModuleManager() {}
+  auto load_modules(services_ptr services, std::filesystem::path module_path,
+                    std::span<const std::string> module_name) -> void;
+  std::vector<descriptor_ptr> descriptors;
+  std::vector<module_uptr> loaded_modules;
+};
+
+}  // namespace Cuprum::ModuleSystem::Manager

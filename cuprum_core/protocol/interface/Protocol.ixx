@@ -26,22 +26,21 @@
 //
 module;
 #include <expected>
-#define Enum_to_String(name)                                                   \
-  constexpr auto name##_to_string(name verr) {                                 \
-    for (auto [err, stringed] : name##_stringed)                               \
-      if (err == verr)                                                         \
-        return stringed;                                                       \
-    using std::operator""sv;                                                   \
-    return "Error"sv;                                                          \
+#define Enum_to_String(name)                     \
+  constexpr auto name##_to_string(name verr) {   \
+    for (auto [err, stringed] : name##_stringed) \
+      if (err == verr) return stringed;          \
+    using std::operator""sv;                     \
+    return "Error"sv;                            \
   }
 
-export module cuprum.utils.protocol;
+export module cuprum.protocol;
 
 import std;
 import cuprum.config;
-import cuprum.utils.string;
+import cuprum.protocol.string;
 
-namespace Cuprum::Utils::Protocol {
+namespace Cuprum::Protocol {
 export using varint_t = std::int32_t;
 export using varlong_t = std::int64_t;
 export using String = std::u8string;
@@ -57,7 +56,7 @@ export struct Identifier {
 
   static constexpr auto from(String str) -> Identifier {
     using std::operator""sv;
-    Identifier id{}; // NOLINT
+    Identifier id{};  // NOLINT
 
     for (auto worked = false;
          const auto substr : std::views::split(str, ":"sv)) {
@@ -128,7 +127,8 @@ export enum class VarIntError : std::uint8_t { TooBig, Incomplete };
 export enum class VarLongError : std::uint8_t { TooBig, Incomplete };
 export enum class StringError : std::uint8_t { EarlyEOF, InvalidUTF8 };
 
-template <class T> using EnumStringPair = std::pair<T, std::string_view>;
+template <class T>
+using EnumStringPair = std::pair<T, std::string_view>;
 template <class T, std::size_t N>
 using EnumStringArr = std::array<EnumStringPair<T>, N>;
 
@@ -150,7 +150,8 @@ export constexpr EnumStringArr<StringError, 2> StringError_stringed = {
 
 export Enum_to_String(StringError);
 
-export template <typename T> class PrefixedArray {
+export template <typename T>
+class PrefixedArray {
 public:
   PrefixedArray() = delete;
   PrefixedArray(PrefixedArray &&) noexcept = default;
@@ -160,9 +161,10 @@ public:
   ~PrefixedArray() = default;
 
   static auto init(varint_t length) -> PrefixedArray<T> {
-
-    auto arr =
-        length > 0 ? std::make_unique_for_overwrite<T[]>(length) : nullptr; // NOLINT(cppcoreguidelines-avoid-c-arrays, modernize-avoid-c-arrays)
+    auto arr = length > 0
+                   ? std::make_unique_for_overwrite<T[]>(length)
+                   : nullptr;  // NOLINT(cppcoreguidelines-avoid-c-arrays,
+                               // modernize-avoid-c-arrays)
     return from(length, arr);
   }
 
@@ -175,8 +177,10 @@ public:
   static auto read(varint_t length,
                    std::invocable<T *, std::size_t> auto &&reader)
       -> PrefixedArray<T> {
-    auto arr =
-        length > 0 ? std::make_unique_for_overwrite<T[]>(length) : nullptr; // NOLINT(cppcoreguidelines-avoid-c-arrays, modernize-avoid-c-arrays)
+    auto arr = length > 0
+                   ? std::make_unique_for_overwrite<T[]>(length)
+                   : nullptr;  // NOLINT(cppcoreguidelines-avoid-c-arrays,
+                               // modernize-avoid-c-arrays)
     std::invoke(reader, arr.get(), static_cast<std::size_t>(length));
     return PrefixedArray(length, std::move(arr));
   }
@@ -209,11 +213,15 @@ public:
   }
 
 private:
-  PrefixedArray(varint_t length, std::unique_ptr<T[]> arr) noexcept // NOLINT(cppcoreguidelines-avoid-c-arrays, modernize-avoid-c-arrays)
+  PrefixedArray(varint_t length,
+                std::unique_ptr<T[]>
+                    arr) noexcept  // NOLINT(cppcoreguidelines-avoid-c-arrays,
+                                   // modernize-avoid-c-arrays)
       : length(length), arr(std::move(arr)) {}
 
   varint_t length = 0;
-  std::unique_ptr<T[]> arr; // NOLINT(cppcoreguidelines-avoid-c-arrays, modernize-avoid-c-arrays)
+  std::unique_ptr<T[]> arr;  // NOLINT(cppcoreguidelines-avoid-c-arrays,
+                             // modernize-avoid-c-arrays)
 };
 
 export enum class HandshakeNextState : std::uint8_t { Status, Login, Transfer };
@@ -223,8 +231,7 @@ export constexpr auto read_varint(std::span<std::byte> bytes)
   std::uint8_t count = 0, offset = 0;
   std::uint32_t varint = 0;
   for (auto byte : bytes) {
-    if (count >= 5)
-      break;
+    if (count >= 5) break;
     varint |= static_cast<varint_t>(std::to_integer<std::uint8_t>(byte) & 0x7F)
               << offset;
 
@@ -244,8 +251,7 @@ export constexpr auto read_varlong(std::span<std::byte> bytes)
   auto count = 0, offset = 0;
   auto varlong = varlong_t(0);
   for (auto byte : bytes) {
-    if (count >= 10)
-      return std::unexpected(VarLongError::TooBig);
+    if (count >= 10) return std::unexpected(VarLongError::TooBig);
     varlong |= static_cast<varint_t>(std::to_integer<std::uint8_t>(byte) & 0x7F)
                << offset;
 
@@ -313,14 +319,15 @@ export constexpr auto write_varlong(varlong_t var) -> ByteArray {
 }
 
 export struct Packet {
-  varint_t length;       //!< Packet length in both packet types.
-  varint_t second_param; //!< Id in non-compressed and data length in compressed
-  ByteArray data;        //!< Packet data
+  varint_t length;  //!< Packet length in both packet types.
+  varint_t
+      second_param;  //!< Id in non-compressed and data length in compressed
+  ByteArray data;    //!< Packet data
 };
 
 export struct ProfileProperty {
   String name;
-  String value; //!< Base64 -> JSON
+  String value;  //!< Base64 -> JSON
   std::optional<String> signature;
 };
 
@@ -421,7 +428,8 @@ using InterpretPacket =
                  LoginPluginResponse, EncryptionRequest, EncryptionResponse,
                  LoginSuccess, LoginAcknowledgment>;
 
-//! Интерпретирует пакет и вызывает соответствующую функцию-интерпретатор, обобщённая реализация
+//! Интерпретирует пакет и вызывает соответствующую функцию-интерпретатор,
+//! обобщённая реализация
 export auto interpret_packet(Packet, PacketPoolType)
     -> std::expected<InterpretPacket, ReadError>;
-} // namespace Cuprum::Utils::Protocol
+}  // namespace Cuprum::Protocol

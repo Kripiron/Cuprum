@@ -40,7 +40,7 @@ export struct ApiVersionType {
 export constexpr auto API_VERSION =
     ApiVersionType{.major = 1, .minor = 0, .min_api_ver = 1};
 
-export enum log_level { // NOLINT
+export enum log_level {  // NOLINT
   DEBUG = 0,
   INFO = 1,
   WARN = 2,
@@ -68,10 +68,11 @@ export struct ModuleDescriptor {
 };
 
 //! Internal module API
-export struct Module { // NOLINT
+export struct Module {  // NOLINT
   virtual ~Module() = default;
 
-  virtual bool on_load() = 0; // NOLINT because C-ABI compability
+  virtual bool on_init() = 0;  // NOLINT because C-ABI compability
+  virtual bool on_load() = 0;  // NOLINT because C-ABI compability
   virtual void on_unload() = 0;
   virtual void on_tick(double seconds) = 0;
 
@@ -99,7 +100,7 @@ export using descriptorFn = const descriptor_ptr (*)();
 export using createModuleFn = module_ptr (*)(services_ptr);
 export using destroyModuleFn = void (*)(module_ptr);
 };
-} // namespace Cuprum::ModuleSystem
+}  // namespace Cuprum::ModuleSystem
 
 // export extern "C" {
 //     constexpr const char* SYM_DESCRIPTOR = "module_descriptor";

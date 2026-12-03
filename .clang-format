@@ -1,0 +1,10 @@
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++26
+
+AccessModifierOffset: -2
+PointerAlignment: Right
+AlwaysBreakTemplateDeclarations: Yes
+
+SortIncludes: CaseInsensitive
+IncludeBlocks: Regroup

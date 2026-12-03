@@ -26,20 +26,25 @@
 //
 
 import std;
-import cuprum.utils.logger;
+import cuprum.logging;
 import cuprum.module_system.mod;
 import cuprum.module_system.manager;
 import cuprum.config;
 
+namespace Manager = Cuprum::ModuleSystem::Manager;
+
 auto main() -> int {
   using namespace std::literals;
-  std::println(std::cout, "================= Cuprum CLI =================\n"sv);
+  std::println(std::cout,
+               "================== Cuprum CLI ==================\n"sv);
 
-  Cuprum::Utils::info("Running server: ");
+  Cuprum::Logging::info("Running server: ");
 
   auto server = 0;
   auto config = Cuprum::init_config();
-  auto manager = Cuprum::ModuleSystem::Manager::ModuleManager::init(&config, nullptr/*Now it only failes,because ServerServices now are not realised*/);
+  auto
+      manager =
+          Manager::ModuleManager::init(&config, nullptr /*Now it only failes,because ServerServices now are not realised*/);
 
   return 0;
 }

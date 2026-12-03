@@ -38,24 +38,25 @@ namespace Cuprum::Utils::DynamicLoader {
 #ifdef _WIN32
 DynamicLibrary::DynamicLibrary(const std::filesystem::path &path) {
   handle_ = LoadLibraryW(path.wstring().c_str());
-  if (!handle_) {
-    win_error_ =
-        "LoadLibraryW failed, GetLastError=" + std::to_string(GetLastError()) +
-        ", path=" + path.string();
+  if (handle_ == nullptr) {
+    win_error_ = static_cast<std::string>(
+        std::format("LoadLibraryW failed, GetLastError: {}\npath: {}",
+                    std::to_string(GetLastError()), path.string()));
   }
 }
 
-DynamicLibrary::DynamicLibrary(DynamicLibrary &&o) noexcept
-    : handle_(o.handle_), win_error_(std::move(o.win_error_)) {
-  o.handle_ = nullptr;
+DynamicLibrary::DynamicLibrary(DynamicLibrary &&obj) noexcept
+    : handle_(obj.handle_), win_error_(std::move(obj.win_error_)) {
+  obj.handle_ = nullptr;
 }
 
-DynamicLibrary &DynamicLibrary::operator=(DynamicLibrary &&o) noexcept {
-  if (this != &o) {
+auto DynamicLibrary::operator=(DynamicLibrary &&obj) noexcept
+    -> DynamicLibrary & {
+  if (this != &obj) {
     close();
-    handle_ = o.handle_;
-    win_error_ = std::move(o.win_error_);
-    o.handle_ = nullptr;
+    handle_ = obj.handle_;
+    win_error_ = std::move(obj.win_error_);
+    obj.handle_ = nullptr;
   }
   return *this;
 }
@@ -63,18 +64,18 @@ DynamicLibrary &DynamicLibrary::operator=(DynamicLibrary &&o) noexcept {
 DynamicLibrary::~DynamicLibrary() { close(); }
 
 void DynamicLibrary::close() noexcept {
-  if (handle_) {
+  if (handle_ != nullptr) {
     FreeLibrary(static_cast<HMODULE>(handle_));
     handle_ = nullptr;
   }
 }
 
-void *DynamicLibrary::raw_symbol(const char *name) const noexcept {
-  return reinterpret_cast<void *>(
+auto DynamicLibrary::raw_symbol(const char *name) const noexcept -> void * {
+  return reinterpret_cast<void *>(  // NOLINT
       GetProcAddress(static_cast<HMODULE>(handle_), name));
 }
 
-std::string DynamicLibrary::last_error() const { return win_error_; }
+auto DynamicLibrary::last_error() const -> std::string { return win_error_; }
 
 #else
 DynamicLibrary::DynamicLibrary(const std::filesystem::path &path)
@@ -109,8 +110,8 @@ auto DynamicLibrary::raw_symbol(const char *name) const noexcept -> void * {
 }
 
 auto DynamicLibrary::last_error() const -> std::string {
-  const char *err = dlerror(); // NOLINT(concurrency-mt-unsafe)
+  const char *err = dlerror();  // NOLINT(concurrency-mt-unsafe)
   return err ? std::string(err) : std::string();
 }
 #endif
-} // namespace Cuprum::Utils::DynamicLoader
+}  // namespace Cuprum::Utils::DynamicLoader

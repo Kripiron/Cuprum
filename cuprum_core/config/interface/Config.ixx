@@ -36,22 +36,24 @@ std::uint32_t constexpr DEFAULT_MAX_PLAYERS = 20;
 std::string_view constexpr DEFAULT_IP = "127.0.0.1";
 std::string_view constexpr DEFAULT_CONFIG_PATH = "config.toml";
 std::string_view constexpr DEFAULT_WORLD_DIR_PATH = "world";
-std::string_view constexpr DEFAULT_MODULE_PATH = "modules"; 
+std::string_view constexpr DEFAULT_MODULE_PATH = "modules";
 std::array<std::string_view, 2> constexpr DEFAULT_MODULES = {
-  "cuprum_net",
-  "cuprum_auth",
+    "cuprum_net",
+    "cuprum_auth",
 };
 
 export struct Config {
   std::uint16_t port{DEFAULT_PORT};
   std::uint32_t max_players{DEFAULT_MAX_PLAYERS};
   std::string ip{DEFAULT_IP};
-  std::filesystem::path module_path{};
+  std::filesystem::path module_path;
   std::filesystem::path world_path{DEFAULT_WORLD_DIR_PATH};
-  std::vector<std::string> modules_name{DEFAULT_MODULES.begin(), DEFAULT_MODULES.end()};
+  std::vector<std::string> modules_name{DEFAULT_MODULES.begin(),
+                                        DEFAULT_MODULES.end()};
 };
 
-export auto init_config(std::optional<std::string_view> config_path = std::nullopt) -> Config {
+export auto init_config(
+    std::optional<std::string_view> config_path = std::nullopt) -> Config {
   auto cfg = Config{};
   auto config_path_ = config_path.value_or(DEFAULT_CONFIG_PATH);
 
@@ -63,13 +65,17 @@ export auto init_config(std::optional<std::string_view> config_path = std::nullo
       cfg.port = tbl.at_path("general.port").value_or(DEFAULT_PORT);
       cfg.world_path =
           tbl.at_path("general.world_path").value_or(DEFAULT_WORLD_DIR_PATH);
-      cfg.max_players = tbl.at_path("general.max_players").value_or(DEFAULT_MAX_PLAYERS);
-      cfg.module_path = tbl.at_path("module.module_path").value_or(DEFAULT_MODULE_PATH);
-      if (auto arr = tbl.at_path("module.modules").as_array()) {
+      cfg.max_players =
+          tbl.at_path("general.max_players").value_or(DEFAULT_MAX_PLAYERS);
+      cfg.module_path =
+          tbl.at_path("module.module_path").value_or(DEFAULT_MODULE_PATH);
+      if (auto *arr = tbl.at_path("module.modules").as_array()) {
         cfg.modules_name.clear();
         cfg.modules_name.reserve(arr->size());
-        for (auto&& elem : *arr) {
-          if (auto val = elem.value<std::string>()) cfg.modules_name.push_back(val.value());
+        for (auto &&elem : *arr) {
+          if (auto val = elem.value<std::string>()) {
+            cfg.modules_name.push_back(val.value());
+          }
         }
       }
     } catch (const toml::parse_error &err) {
@@ -80,4 +86,4 @@ export auto init_config(std::optional<std::string_view> config_path = std::nullo
 
   return cfg;
 }
-} // namespace Cuprum
+}  // namespace Cuprum

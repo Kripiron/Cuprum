@@ -1,0 +1,20 @@
+Checks: >
+  modernize*,
+  readability*,
+  cppcoreguidelines*,
+  concurrency*,
+  llvm-namespace-comment,
+  misc-include-cleaner,
+  performance-enum-size,
+  performance-inefficient-string-concatenation, 
+  performance-move-constructor-init, 
+  portability-simd-intrinsics,
+  portability-std-allocator-const
+
+HeaderFilterRegex: '^.*/(include|src)/.*\.(h|hpp)$'
+
+FormatStyle: file
+
+CheckOptions:
+  - key: cppcoreguidelines-avoid-non-const-global-variables.AllowInternalLinkage
+    value: 'true'
