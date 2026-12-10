@@ -31,13 +31,13 @@ import tomlplusplus;
 import std;
 
 namespace Cuprum {
-std::uint16_t constexpr DEFAULT_PORT = 25566;
-std::uint32_t constexpr DEFAULT_MAX_PLAYERS = 20;
-std::string_view constexpr DEFAULT_IP = "127.0.0.1";
-std::string_view constexpr DEFAULT_CONFIG_PATH = "config.toml";
-std::string_view constexpr DEFAULT_WORLD_DIR_PATH = "world";
-std::string_view constexpr DEFAULT_MODULE_PATH = "modules";
-std::array<std::string_view, 2> constexpr DEFAULT_MODULES = {
+export std::uint16_t constexpr DEFAULT_PORT = 25566;
+export std::uint32_t constexpr DEFAULT_MAX_PLAYERS = 20;
+export std::string_view constexpr DEFAULT_IP = "127.0.0.1";
+export std::string_view constexpr DEFAULT_CONFIG_PATH = "config.toml";
+export std::string_view constexpr DEFAULT_WORLD_DIR_PATH = "world";
+export std::string_view constexpr DEFAULT_MODULE_PATH = "modules";
+export std::array<std::string_view, 2> constexpr DEFAULT_MODULES = {
     "cuprum_net",
     "cuprum_auth",
 };
@@ -46,7 +46,7 @@ export struct Config {
   std::uint16_t port{DEFAULT_PORT};
   std::uint32_t max_players{DEFAULT_MAX_PLAYERS};
   std::string ip{DEFAULT_IP};
-  std::filesystem::path module_path;
+  std::filesystem::path module_path{DEFAULT_MODULE_PATH};
   std::filesystem::path world_path{DEFAULT_WORLD_DIR_PATH};
   std::vector<std::string> modules_name{DEFAULT_MODULES.begin(),
                                         DEFAULT_MODULES.end()};

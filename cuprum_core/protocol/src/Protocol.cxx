@@ -1,5 +1,6 @@
 module;
 #include <expected>
+#include <utility>
 module cuprum.protocol;
 
 import cuprum.protocol.string;
@@ -49,7 +50,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
 
   auto [str_length, used] = str_len_wrapped.value();
   lastbyte += used;
-  if (str_length > StringMans::AddressLengthMax) {
+  if (std::cmp_greater(str_length , StringMans::AddressLengthMax)) {
     return std::unexpected(ReadError::InvalidPacketData);
   }
 
@@ -67,8 +68,8 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   auto port = std::bit_cast<std::uint16_t>([&] -> std::uint16_t {
     auto data = data_view.subspan(++lastbyte);
     std::uint16_t ret = 0;
-    ret |= (std::to_integer<std::uint8_t>(data[0]) & 0x7F);
-    ret |= (std::to_integer<std::uint8_t>(data[1]) & 0x7F) << 7;
+    ret |= (std::to_integer<std::uint8_t>(data[0]) & 0x7F); //NOLINT
+    ret |= (std::to_integer<std::uint8_t>(data[1]) & 0x7F) << 7; //NOLINT
     return ret;
   }());
 
@@ -89,6 +90,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
 
   return Handshake{.state = static_cast<HandshakeNextState>(state),
                    .port = port,
-                   .address = addr};
+                   .address = addr,
+  };
 }
 }  // namespace Cuprum::Protocol
