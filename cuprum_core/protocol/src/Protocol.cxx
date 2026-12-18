@@ -4,8 +4,15 @@ module;
 module cuprum.protocol;
 
 import cuprum.protocol.string;
+import cuprum.utils.types;
+import cuprum.logging;
 
 namespace Cuprum::Protocol {
+//! Тупо функция-обёртка над логгированием для уменьшения функции вывода
+  constexpr auto enum_failed(auto E) -> std::string {
+    return std::format("{}, {}", Utils::Types::type_to_string<decltype(E)>, Utils::Types::enum_to_string(E));
+  } 
+
 //! Интерпретирует пакет и вызывает соответствующую функцию-интерпретатор,
 //! обобщённая реализация
 auto interpret_packet(Packet packet, PacketPoolType pool_type)
@@ -30,7 +37,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   auto pv_wrapped = read_varint(data_view);
 
   if (!pv_wrapped) {
-    std::println("VarIntError: {}", VarIntError_to_string(pv_wrapped.error()));
+    std::println("VarIntError: {}", Utils::Types::enum_to_string(pv_wrapped.error()));
     return std::unexpected(ReadError::MalformedVarInt);
   }
 
@@ -43,8 +50,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
       read_varint(data_view.subspan(static_cast<std::size_t>(++lastbyte)));
 
   if (!str_len_wrapped) {
-    std::println("VarIntError: {}",
-                 VarIntError_to_string(str_len_wrapped.error()));
+    Logging::fatal(enum_failed(str_len_wrapped.error()));
     return std::unexpected(ReadError::MalformedVarInt);
   }
 
@@ -57,8 +63,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   auto address_wrapped =
       read_string(data_view.subspan(static_cast<std::size_t>(++lastbyte)));
   if (!address_wrapped) {
-    std::println("VarIntError: {}",
-                 VarIntError_to_string(str_len_wrapped.error()));
+    Logging::fatal(enum_failed(address_wrapped.error()));
     return std::unexpected(ReadError::MalformedString);
   }
   String addr;
@@ -77,8 +82,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
       read_varint(data_view.subspan(static_cast<std::size_t>(++lastbyte)));
 
   if (!state_wrapped) {
-    std::println("VarIntError: {}",
-                 VarIntError_to_string(state_wrapped.error()));
+    Logging::failed(enum_failed(state_wrapped.error()));
     return std::unexpected(ReadError::MalformedVarInt);
   }
   varint_t state = 0;

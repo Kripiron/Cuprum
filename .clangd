@@ -1,9 +1,6 @@
 CompileFlags:
     Add: ["-std=c++26"]
-    CompilationDatabase: build/Release/
+    CompilationDatabase: build/Release
 
 Index:
     Background: Skip
-
-Documentation:
-    CommentFormat: Doxygen
