@@ -337,7 +337,7 @@ export using PacketResult =
 export struct Handshake {
 public:
   static constexpr varint_t PacketID = 0x00;
-  static constexpr varint_t Protocol = 777;
+  static constexpr varint_t Protocol = 778; // For 26.4 support
   HandshakeNextState state;
   std::uint16_t port;
   // NOLINTNEXTLINE(readability-magic-numbers,cppcoreguidelines-avoid-magic-numbers)

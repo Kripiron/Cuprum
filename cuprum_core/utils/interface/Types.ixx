@@ -25,6 +25,21 @@
 //
 //
 
+module;
+
+#include <string>
+#include <string_view>
+
+#ifdef _WIN32
+using local_char = wchar_t;
+using local_str = std::wstring;
+using local_str_view = std::wstring_view;
+#else
+using local_char = char;
+using local_str = std::string;
+using local_str_view = std::string_view;
+#endif
+
 export module cuprum.utils.types;
 
 import std;
@@ -34,11 +49,28 @@ import magic_enum;
 #endif
 
 namespace Cuprum::Utils::Types {
-export using fn_vtable_t = void *[];
-export using fn_vtable_uptr = std::unique_ptr<fn_vtable_t>;
-export using fn_vtable_sptr = std::shared_ptr<fn_vtable_t>;
 
-#ifdef __cpp_impl_reflection
+export {
+using used_str = ::local_str;
+using used_char = ::local_char;
+using used_str_view = ::local_str_view;
+};
+
+export constexpr auto to_lower(used_str_view str_view) -> used_str {
+  used_str res{str_view};
+
+  return std::transform(res.begin(), res.end(), res.begin, [](used_char chr){ return std::tolower(chr, std::locale()); })
+}
+
+export constexpr auto parse_id(used_str_view str_id) -> std::uint32_t {
+  auto str = to_lower(str_id);
+  if (str.size() > 2 && str[0] == '0' && str[1] == 'x') {
+    return std::stoi(str.substr(2), nullptr, 16);
+  }
+  return std::stoi(str);
+}
+
+#if defined(__cpp_impl_reflection) || defined(REFLECTION)
 export template <typename E>
   requires std::is_enum_v<E>
 constexpr std::string_view enum_to_string(E value) {

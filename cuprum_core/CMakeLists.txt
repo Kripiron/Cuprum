@@ -70,6 +70,7 @@ add_subdirectory(config)
 add_subdirectory(utils)
 add_subdirectory(logging)
 add_subdirectory(module_system)
+add_subdirectory(data)
 add_subdirectory(protocol)
 
 set(LINK_LIBRARIES

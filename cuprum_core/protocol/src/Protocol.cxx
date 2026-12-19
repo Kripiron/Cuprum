@@ -62,6 +62,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   }
   String addr;
   std::tie(addr, used) = address_wrapped.value();
+  
   lastbyte += used;
 
   auto port = std::bit_cast<std::uint16_t>([&] -> std::uint16_t {
