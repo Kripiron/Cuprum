@@ -31,13 +31,13 @@ module;
 #include <string_view>
 
 #ifdef _WIN32
-using local_char = wchar_t;
-using local_str = std::wstring;
-using local_str_view = std::wstring_view;
+#define OSCHAR wchar_t;
+#define OSSTRING std::wstring;
+#define OSSTRINGVIEW std::wstring_view;
 #else
-using local_char = char;
-using local_str = std::string;
-using local_str_view = std::string_view;
+#define OSCHAR char
+#define OSSTRING std::string
+#define OSSTRINGVIEW std::string_view
 #endif
 
 export module cuprum.utils.types;
@@ -51,15 +51,21 @@ import magic_enum;
 namespace Cuprum::Utils::Types {
 
 export {
-using used_str = ::local_str;
-using used_char = ::local_char;
-using used_str_view = ::local_str_view;
+  using used_str = OSSTRING;
+  using used_char = OSCHAR;
+  using used_str_view = OSSTRINGVIEW;
 };
+
+#undef OSSTRING
+#undef OSCHAR
+#undef OSSTRINGVIEW
 
 export constexpr auto to_lower(used_str_view str_view) -> used_str {
   used_str res{str_view};
 
-  return std::transform(res.begin(), res.end(), res.begin, [](used_char chr){ return std::tolower(chr, std::locale()); })
+  return std::transform(res.begin(), res.end(), res.begin(), [](auto chr) {
+    return std::tolower(chr, std::locale());
+  });
 }
 
 export constexpr auto parse_id(used_str_view str_id) -> std::uint32_t {

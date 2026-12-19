@@ -9,31 +9,35 @@ include(CheckCXXCompilerFlag)
 
 # Оставим место под MSVC(я надеюсь они выкатят эту фичу как можно раньше...)
 
-set(HAS_CXX_REFLECTION 0)
+set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if((CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
   OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   set(REFLECTION_FLAG "-freflection")
 endif()
 
-if(${REFLECTION_FLAG})
-  set(CMAKE_REQUIRED_FLAGS "${REFLECTION_FLAG}")
+message("REFLECTION FLAG: " ${REFLECTION_FLAG})
+
+if(REFLECTION_FLAG)
+  set(CMAKE_REQUIRED_FLAGS "-std=c++26 ${REFLECTION_FLAG}")
+  message("Flag found, trying to compile test program")
   check_cxx_source_compiles("
-    #include <meta>
-    int main() {
-      auto r = ^^int;
-      (void) r;
-      return 0;
-    }
+    #if !defined(__cpp_impl_reflection) || __cpp_impl_reflection < 202506L
+    #error Reflection not available
+    #endif
+    int main() { return 0; }
   " HAS_CXX_REFLECTION)
   unset(CXX_REQUIRED_FLAGS)
 endif()
 
-if(${HAS_CXX_REFLECTION})
+if(HAS_CXX_REFLECTION)
   add_compile_options(${REFLECTION_FLAG})
   add_compile_definitions(REFLECTION)
   message("HAS_CXX_REFLECTION: " ${HAS_CXX_REFLECTION})
 endif()
+
+message("TEST RESULT(HAS_CXX_REFLECTION VAR: " ${HAS_CXX_REFLECTION})
 
 find_package(doctest)
 
