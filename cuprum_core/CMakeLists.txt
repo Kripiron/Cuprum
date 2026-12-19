@@ -102,11 +102,11 @@ target_compile_features(Cuprum PUBLIC cxx_std_26)
 target_link_libraries(Cuprum PUBLIC ${LINK_LIBRARIES})
 set_target_properties(Cuprum PROPERTIES CXX_MODULE_STD ON CXX_SCAN_FOR_MODULES ON)
 
-#add_executable(Cuprum-Core-Test
-#        tests/Protocol.cxx)
-#target_sources(Cuprum-Core-Test PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES interface/utils/Protocol.ixx)
-#target_compile_features(Cuprum-Core-Test PUBLIC cxx_std_26)
-#target_link_libraries(Cuprum-Core-Test PUBLIC ${LINK_LIBRARIES} doctest::doctest)
+add_executable(Cuprum-Core-Test
+  tests/Config.cxx)
+# target_sources(Cuprum-Core-Test PRIVATE FILE_SET internal_modules TYPE CXX_MODULES FILES interface/utils/Protocol.ixx)
+target_compile_features(Cuprum-Core-Test PUBLIC cxx_std_26)
+target_link_libraries(Cuprum-Core-Test PUBLIC ${LINK_LIBRARIES} doctest::doctest)
 
 add_custom_target(copy_compile_commands
         DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/compile_commands.json)

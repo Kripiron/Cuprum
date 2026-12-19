@@ -86,7 +86,7 @@ export struct Identifier {
     }
   }
 
-  constexpr auto gen() -> String { return namespace_ + name_; }
+  [[nodiscard]] constexpr auto gen() const -> String { return namespace_ + name_; }
 };
 
 export enum class ReadError : std::uint8_t {
@@ -102,7 +102,7 @@ export enum class ReadError : std::uint8_t {
   UnknownPacketId,
   InvalidPacketData,
   UnsupportedProtocolVersion,
-  UnsupportedPacket
+  UnsupportedPacket,
 };
 
 export enum class WriteError : std::uint8_t {
@@ -120,7 +120,7 @@ export enum class PacketPoolType : std::uint8_t {
   ConfigurationClient,
   ConfigurationServer,
   PlayClient,
-  PlayServer
+  PlayServer,
 };
 
 export enum class VarIntError : std::uint8_t { TooBig, Incomplete };
@@ -134,19 +134,19 @@ using EnumStringArr = std::array<EnumStringPair<T>, N>;
 
 export constexpr EnumStringArr<VarIntError, 2> VarIntError_stringed = {
     EnumStringPair(VarIntError::TooBig, "TooBig"),
-    EnumStringPair(VarIntError::Incomplete, "Incomplete")};
+    EnumStringPair(VarIntError::Incomplete, "Incomplete"),};
 
 export Enum_to_String(VarIntError);
 
 export constexpr EnumStringArr<VarLongError, 2> VarLongError_stringed = {
     EnumStringPair<VarLongError>(VarLongError::TooBig, "TooBig"),
-    EnumStringPair<VarLongError>(VarLongError::Incomplete, "Incomplete")};
+    EnumStringPair<VarLongError>(VarLongError::Incomplete, "Incomplete"),};
 
 export Enum_to_String(VarLongError);
 
 export constexpr EnumStringArr<StringError, 2> StringError_stringed = {
     EnumStringPair<StringError>(StringError::EarlyEOF, "EarlyEOF"),
-    EnumStringPair<StringError>(StringError::InvalidUTF8, "InvalidUTF8")};
+    EnumStringPair<StringError>(StringError::InvalidUTF8, "InvalidUTF8"),};
 
 export Enum_to_String(StringError);
 
@@ -161,10 +161,8 @@ public:
   ~PrefixedArray() = default;
 
   static auto init(varint_t length) -> PrefixedArray<T> {
-    auto arr = length > 0
-                   ? std::make_unique_for_overwrite<T[]>(length)
-                   : nullptr;  // NOLINT(cppcoreguidelines-avoid-c-arrays,
-                               // modernize-avoid-c-arrays)
+    //NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
+    auto arr = length > 0 ? std::make_unique_for_overwrite<T[]>(length) : nullptr; 
     return from(length, arr);
   }
 
@@ -177,10 +175,8 @@ public:
   static auto read(varint_t length,
                    std::invocable<T *, std::size_t> auto &&reader)
       -> PrefixedArray<T> {
-    auto arr = length > 0
-                   ? std::make_unique_for_overwrite<T[]>(length)
-                   : nullptr;  // NOLINT(cppcoreguidelines-avoid-c-arrays,
-                               // modernize-avoid-c-arrays)
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
+    auto arr = length > 0 ? std::make_unique_for_overwrite<T[]>(length) : nullptr;
     std::invoke(reader, arr.get(), static_cast<std::size_t>(length));
     return PrefixedArray(length, std::move(arr));
   }
@@ -213,9 +209,9 @@ public:
   }
 
 private:
+ 
   PrefixedArray(varint_t length,
-                std::unique_ptr<T[]>
-                    arr) noexcept  // NOLINT(cppcoreguidelines-avoid-c-arrays,
+              std::unique_ptr<T[]> arr) noexcept  // NOLINT(cppcoreguidelines-avoid-c-arrays,
                                    // modernize-avoid-c-arrays)
       : length(length), arr(std::move(arr)) {}
 
@@ -228,8 +224,9 @@ export enum class HandshakeNextState : std::uint8_t { Status, Login, Transfer };
 
 export constexpr auto read_varint(std::span<std::byte> bytes)
     -> std::expected<std::pair<varint_t, std::uint8_t>, VarIntError> {
-  std::uint8_t count = 0, offset = 0;
-  std::uint32_t varint = 0;
+  std::uint8_t count {0};
+  std::uint8_t offset {0};
+  std::uint32_t varint {0};
   for (auto byte : bytes) {
     if (count >= 5) break;
     varint |= static_cast<varint_t>(std::to_integer<std::uint8_t>(byte) & 0x7F)
@@ -248,8 +245,9 @@ export constexpr auto read_varint(std::span<std::byte> bytes)
 
 export constexpr auto read_varlong(std::span<std::byte> bytes)
     -> std::expected<varlong_t, VarLongError> {
-  auto count = 0, offset = 0;
-  auto varlong = varlong_t(0);
+  auto count {0};
+  auto offset {0};
+  auto varlong {varlong_t{0}};
   for (auto byte : bytes) {
     if (count >= 10) return std::unexpected(VarLongError::TooBig);
     varlong |= static_cast<varint_t>(std::to_integer<std::uint8_t>(byte) & 0x7F)
@@ -283,7 +281,7 @@ export constexpr auto write_varint(varint_t var) -> ByteArray {
       byte |= static_cast<std::byte>(0x80);
     }
 
-    result.push_back(static_cast<std::byte>(byte));
+    result.push_back(byte);
 
     if (uvalue == 0) {
       break;
@@ -308,7 +306,7 @@ export constexpr auto write_varlong(varlong_t var) -> ByteArray {
       byte |= static_cast<std::byte>(0x80);
     }
 
-    result.push_back(static_cast<std::byte>(byte));
+    result.push_back(byte);
 
     if (uvalue == 0) {
       break;

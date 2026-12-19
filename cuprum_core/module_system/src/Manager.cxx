@@ -56,7 +56,7 @@ auto ModuleManager::load_modules(services_ptr services,
     Logging::debug(
         std::format(std::dynamic_format("descFn of {} module addr: {:#x}"),
                     name, descFnAddr));
-    auto descriptor = descFn();
+    auto *descriptor = descFn();
     if (descriptor == nullptr) {
       Logging::fatal(std::format("Module Descriptor not found for {}", name));
       loader.close();

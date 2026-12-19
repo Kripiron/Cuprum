@@ -42,8 +42,7 @@ auto main() -> int {
 
   auto server = 0;
   auto config = Cuprum::init_config();
-  auto
-      manager =
+  auto manager =
           Manager::ModuleManager::init(&config, nullptr /*Now it only failes,because ServerServices now are not realised*/);
 
   return 0;
