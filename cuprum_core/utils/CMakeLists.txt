@@ -2,7 +2,7 @@ project("cuprum-core-utils")
 
 message("HAS_CXX_REFLECTION utils: " ${HAS_CXX_REFLECTION})
 
-if(NOT ${HAS_CXX_REFLECTION})
+if(NOT HAS_CXX_REFLECTION)
   include(FetchContent)
   fetchcontent_declare(
     magic_enum
