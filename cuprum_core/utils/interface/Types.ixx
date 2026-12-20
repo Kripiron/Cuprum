@@ -88,11 +88,37 @@ constexpr std::string_view enum_to_string(E value) {
   }
   return "<unknown>";
 }
+
+export template <typename T>
+consteval std::string_view type_to_string() {
+  return std::meta::display_string_of(^^T)
+}
+
 #else
 export template <typename E>
   requires std::is_enum_v<E>
-constexpr std::string_view enum_to_string(E value) {
+constexpr auto enum_to_string(E value) -> std::string_view {
   return magic_enum::enum_name(value);
+}
+
+export template <typename T>
+consteval std::string_view type_to_string() {
+  constexpr std::string_view name =
+      std::source_location::current().function_name();
+
+#if defined(__clang__) || defined(__GNUC__)
+  constexpr std::string_view prefix = "T = ";
+  constexpr std::string_view suffix = "]";
+#elif defined(_MSC_VER)
+  constexpr std::string_view prefix = "TypeName<";
+  constexpr std::string_view suffix = ">(void)";
+#else
+#error "Unsupported compiler"
+#endif
+
+  constexpr auto start = name.find(prefix) + prefix.size();
+  constexpr auto end = name.rfind(suffix);
+  return name.substr(start, end - start);
 }
 #endif
 }  // namespace Cuprum::Utils::Types

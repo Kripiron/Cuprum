@@ -3,6 +3,8 @@ project("cuprum-core-protocol")
 add_library("cuprum-core-protocol" STATIC)
 target_link_libraries(cuprum-core-protocol PRIVATE
   cuprum-core-config
+  cuprum-core-logging
+  cuprum-core-utils
 )
 target_sources(cuprum-core-protocol PRIVATE src/Protocol.cxx)
 target_sources(cuprum-core-protocol PUBLIC
