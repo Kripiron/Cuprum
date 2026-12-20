@@ -62,16 +62,18 @@ export {
 
 export constexpr auto to_lower(used_str_view str_view) -> used_str {
   used_str res{str_view};
+  std::locale loc{};
 
-  return std::transform(res.begin(), res.end(), res.begin(), [](auto chr) {
-    return std::tolower(chr, std::locale());
+  std::ranges::transform(res.begin(), res.end(), res.begin(), [&loc](auto chr) -> auto {
+    return static_cast<char>(std::tolower(chr, loc));
   });
+  return res;
 }
 
 export constexpr auto parse_id(used_str_view str_id) -> std::uint32_t {
   auto str = to_lower(str_id);
-  if (str.size() > 2 && str[0] == '0' && str[1] == 'x') {
-    return std::stoi(str.substr(2), nullptr, 16);
+  if (str.size() > 2 && str[0] == '0' && str[1] == 'x') { // NOLINT because check is first step
+    return std::stoi(str.substr(2), nullptr, 16); // NOLINT
   }
   return std::stoi(str);
 }
@@ -102,14 +104,14 @@ constexpr auto enum_to_string(E value) -> std::string_view {
 }
 
 export template <typename T>
-consteval std::string_view type_to_string() {
+consteval auto type_to_string() -> std::string_view {
   constexpr std::string_view name =
       std::source_location::current().function_name();
 
 #if defined(__clang__) || defined(__GNUC__)
   constexpr std::string_view prefix = "T = ";
   constexpr std::string_view suffix = "]";
-#elif defined(_MSC_VER)
+#elifdef _MSC_VER
   constexpr std::string_view prefix = "TypeName<";
   constexpr std::string_view suffix = ">(void)";
 #else
