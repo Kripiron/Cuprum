@@ -1,40 +1,71 @@
 #include <simdjson.h>
-#include <filesystem>
-#include <ios>
-
+#include "simdjson/dom/element.h"
 
 import cuprum.utils.types;
 import std.compat;
 
 using Cuprum::Utils::Types::used_char;
 
+auto strict_homogeneous_type(simdjson::dom::array arr) -> std::optional<simdjson::dom::element_type> {
+    auto iter = arr.begin();
+    if (iter == arr.end()) { return std::nullopt; }
 
-#ifdef __cpp_impl_reflection
-constexpr const used_char protocol_data[] = {
-  #embed "protocol.json"
-  , 0
-};
-
-constexpr auto protocol_json = simdjson::compile_time::parse_json<protocol_data>();
-
-contexpr auto parse() { return protocol_json; }
-
-#else
-
-auto parse() -> simdjson::ondemand::document {
-  simdjson::ondemand::parser parser;
-  auto json {simdjson::padded_string::load("protocol.json")};
-  simdjson::ondemand::document doc{parser.iterate(json)};
-  return doc;
+    const simdjson::dom::element_type expected = (*iter).type();
+    for (++iter; iter != arr.end(); ++iter) {
+        if ((*iter).type() != expected) { return std::nullopt; }
+    }
+    return expected;
 }
 
-auto interpret_clientbound(std::unique_ptr<simdjson::ondemand::document> doc) -> std::string {
-  
+auto gen_structs(simdjson::dom::element elem,  std::string& res) -> void {
+  for (auto [key, value] : elem.get_object()) {
+      switch (value.type()) {
+        case simdjson::dom::element_type::STRING: res += std::format("\tconstexpr std::string_view {} {{ {} }};\n", key, *value.get_string()); break;
+        case simdjson::dom::element_type::BIGINT: res += std::format("\tconstexpr std::string_view {} {{ {} }};\n", key, *value.get_bigint()); break;
+        case simdjson::dom::element_type::NULL_VALUE: res += std::format("\tconstexpr auto {} {{ NullVal }};\n", key); break;
+        case simdjson::dom::element_type::ARRAY: {
+                                                   auto arr = value.get_array().value();
+                                                   auto type_wraped = strict_homogeneous_type(arr);
+                                                   if (!type_wraped.has_value()) { std::println("Code generation are failed: founded array are not homogeneous."); }
+                                                   auto type = *type_wraped;
+                                                   res += std::format("\tconstexpr std::array<{}, {}> {} {{",  type, arr.size(), key);
+
+                                                   for (auto element : arr) {
+                                                       res += std::format("{}, ", element.get(type));
+                                                   }
+                                                   res += "};\n";
+                                                   break;
+                                                 }
+      case simdjson::dom::element_type::BOOL: res += std::format("\tconstexpr bool {} {{ {} }};", key, *value.get_bool()); break;
+      case simdjson::dom::element_type::INT64: res += std::format("\tconstexpr std::int64_t {} {{ {} }};", key, *value.get_int64()); break;
+      case simdjson::dom::element_type::UINT64: res += std::format("\tconstexpr std::uint64_t {} {{ {} }};", key, *value.get_uint64()); break;
+      case simdjson::dom::element_type::DOUBLE: res += std::format("\tconstexpr double {} {{ {} }};", key, *value.get_double()); break;
+      case simdjson::dom::element_type::OBJECT: res += std::format("\tstruct {} {{\n", key); gen_structs(value, res); res+="};\n";
+    }
+  }
 }
 
-auto interpret_serverbound(std::unique_ptr<simdjson::ondemand::document> doc) -> std::string {}
+auto interpret_clientbound(simdjson::dom::element elem) -> std::string {
+    std::string res;
+     
+    auto child = elem.at_key("clientbound");
 
-auto gen(simdjson::ondemand::document doc) -> bool {
+    gen_structs(child, res);
+
+    return res;
+}
+
+auto interpret_serverbound(simdjson::dom::element elem) -> std::string {
+  std::string res;
+
+  auto child = elem.at_key("serverbound");
+
+  gen_structs(child, res);
+
+  return res;
+}
+
+auto gen(simdjson::dom::element root) -> bool {
   auto dir {std::filesystem::path{"generated"}}; 
 
   if (!std::filesystem::exists(dir)) {
@@ -42,7 +73,7 @@ auto gen(simdjson::ondemand::document doc) -> bool {
   }
 
   if (!std::filesystem::is_directory(dir)) {
-    char answer;
+    char answer {0};
     for(;;) {
       std::println("Generated is file! Can i delete this(y/n):");
       std::cin >> answer;
@@ -61,9 +92,14 @@ auto gen(simdjson::ondemand::document doc) -> bool {
 
   file << "//! AUTO-GENERATED, PLEASE DONT TOUCH THIS FILE.\nexport module cuprum.protocol:generated;\nexport namespace Cuprum::Protocol::Generated {\n";
 
-  file << std::format("namespace Clientbound {{\n{}\n}} // namespace Clientbound\n", interpret_clientbound());
-  file << std::format("namespace Serverbound {{\n{}\n}} // namespace Serverbound\n", interpret_serverbound());
+  file << "struct NullVal {};";
 
+  for (auto [key, value] : root.get_object()) {
+    for (auto [key_child, value_child] : value.get_object()) {
+      file << std::format("namespace {}::{}::Clientbound {{\n{}\n}} // namespace Clientbound\n", key, key_child, interpret_clientbound(value_child));
+      file << std::format("namespace {}::{}::Serverbound {{\n{}\n}} // namespace Serverbound\n", key, key_child, interpret_serverbound(value_child));
+    }
+  }
   file << "}; // namespace Cuprum::Protocol::Generated";
   
   file.close();
@@ -71,12 +107,12 @@ auto gen(simdjson::ondemand::document doc) -> bool {
   return true;
 }
 
-#endif
-
 auto main() -> int {
-  auto parsed_ = parse();
+  auto parser { simdjson::dom::parser{} };
 
-  if (!gen(std::move(parsed_))) return 1;
+  auto root = parser.load("protocol.json");
+
+  if (!gen(root)) { return 1; }
   
   return 0;
 }
