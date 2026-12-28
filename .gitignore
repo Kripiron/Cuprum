@@ -13,4 +13,8 @@ a.out
 # MacOS Cache
 .DS_Store
 
+generated
+logs
+*.jar
+
 CMakeFiles
