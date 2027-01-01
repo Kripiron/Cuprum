@@ -9,9 +9,13 @@ import cuprum.logging;
 
 namespace Cuprum::Protocol {
 //! Тупо функция-обёртка над логгированием для уменьшения функции вывода
-  constexpr auto enum_failed(auto E) -> std::string {
-    return std::format("{}, {}", Utils::Types::type_to_string<decltype(E)>, Utils::Types::enum_to_string(E));
-  } 
+constexpr auto var_int_failed(VarIntError err) -> void {
+  Logging::fatal("VarIntError, {}", Utils::Types::enum_to_string(err));
+}
+
+constexpr auto string_failed(StringError err) -> void {
+  Logging::fatal("StringError: {}", Utils::Types::enum_to_string(err));
+}
 
 //! Интерпретирует пакет и вызывает соответствующую функцию-интерпретатор,
 //! обобщённая реализация
@@ -37,7 +41,8 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   auto pv_wrapped = read_varint(data_view);
 
   if (!pv_wrapped) {
-    std::println("VarIntError: {}", Utils::Types::enum_to_string(pv_wrapped.error()));
+    std::println("VarIntError: {}",
+                 Utils::Types::enum_to_string(pv_wrapped.error()));
     return std::unexpected(ReadError::MalformedVarInt);
   }
 
@@ -50,20 +55,20 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
       read_varint(data_view.subspan(static_cast<std::size_t>(++lastbyte)));
 
   if (!str_len_wrapped) {
-    Logging::fatal(enum_failed(str_len_wrapped.error()));
+    var_int_failed(str_len_wrapped.error());
     return std::unexpected(ReadError::MalformedVarInt);
   }
 
   auto [str_length, used] = str_len_wrapped.value();
   lastbyte += used;
-  if (std::cmp_greater(str_length , StringMans::AddressLengthMax)) {
+  if (std::cmp_greater(str_length, StringMans::AddressLengthMax)) {
     return std::unexpected(ReadError::InvalidPacketData);
   }
 
   auto address_wrapped =
       read_string(data_view.subspan(static_cast<std::size_t>(++lastbyte)));
   if (!address_wrapped) {
-    Logging::fatal(enum_failed(address_wrapped.error()));
+    string_failed(address_wrapped.error());
     return std::unexpected(ReadError::MalformedString);
   }
   String addr;
@@ -73,8 +78,8 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
   auto port = std::bit_cast<std::uint16_t>([&] -> std::uint16_t {
     auto data = data_view.subspan(++lastbyte);
     std::uint16_t ret = 0;
-    ret |= (std::to_integer<std::uint8_t>(data[0]) & 0x7F); //NOLINT
-    ret |= (std::to_integer<std::uint8_t>(data[1]) & 0x7F) << 7; //NOLINT
+    ret |= (std::to_integer<std::uint8_t>(data[0]) & 0x7F);       // NOLINT
+    ret |= (std::to_integer<std::uint8_t>(data[1]) & 0x7F) << 7;  // NOLINT
     return ret;
   }());
 
@@ -82,7 +87,7 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
       read_varint(data_view.subspan(static_cast<std::size_t>(++lastbyte)));
 
   if (!state_wrapped) {
-    Logging::failed(enum_failed(state_wrapped.error()));
+    var_int_failed(state_wrapped.error());
     return std::unexpected(ReadError::MalformedVarInt);
   }
   varint_t state = 0;
@@ -92,9 +97,10 @@ auto interpret_handshake(Packet packet) -> std::expected<Handshake, ReadError> {
     return std::unexpected(ReadError::MalformedEnum);
   }
 
-  return Handshake{.state = static_cast<HandshakeNextState>(state),
-                   .port = port,
-                   .address = addr,
+  return Handshake{
+      .state = static_cast<HandshakeNextState>(state),
+      .port = port,
+      .address = addr,
   };
 }
 }  // namespace Cuprum::Protocol
