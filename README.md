@@ -1,3 +1,5 @@
+# Stalled branch - actual feature/datagen-python and dev
+
 ### ------ Cuprum - C++ Minecraft Server ------
 
 For compiling now we recommended latest GCC compiler.
