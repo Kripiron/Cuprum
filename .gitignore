@@ -12,6 +12,7 @@ compile_commands.json*
 *.jar
 generated
 logs
+*.log
 
 # MacOS Cache
 .DS_Store
