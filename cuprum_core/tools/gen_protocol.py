@@ -1,8 +1,9 @@
+from _io import TextIOWrapper
 import json
 import socket
 import subprocess
 from dataclasses import dataclass
-from enum import IntEnum
+from enum import IntEnum, StrEnum
 from pathlib import Path
 from string import Template
 from tempfile import mkdtemp
@@ -57,9 +58,9 @@ GEN_TEMPLATE: Template = Template("""
 export module cuprum.protocol:generated;
 
 import std;
-namespace Cuprum::Generated::Protocol {
+export namespace Cuprum::Protocol::Generated {
 ${generated_code}
-} // namespace Cuprum::Generated::Protocol
+} // namespace Cuprum::Protocol::Generated
 """)
 
 
@@ -67,14 +68,37 @@ class IdentifierError(RuntimeError):
     pass
 
 
+class IdentifierPath:
+    namespaces: list[str] | None
+    item: str
+
+    def __init__(self, path: str):
+        if path.find("/") == -1:
+            self.namespaces = None
+            self.item = path
+            return
+        splitted_ = path.split("/")
+        self.namespaces = splitted_[:-1]
+        self.item = splitted_[-1]
+
+    def __iter__(self):
+        return iter((self.namespaces, self.item))
+
+
 class Identifier:
     namespace: str
-    path: str
+    path: IdentifierPath
 
     def __init__(self, identifier: str):
         if identifier.find(":") == -1:
             raise IdentifierError("Is not identifier.")
-        (self.namespace, self.path) = identifier.split(":")
+        self.namespace, self.path = (
+            identifier.split(":")[0],
+            IdentifierPath(identifier.split(":")[1]),
+        )
+
+    def __iter__(self):
+        return iter((self.namespace, self.path))
 
 
 class PacketType(IntEnum):
@@ -82,13 +106,12 @@ class PacketType(IntEnum):
     Serverbound = 1
 
 
-class PacketStage(IntEnum):
-    Handshake = 0
-    Status = 1
-    Login = 2
-    Play = 3
-    Status = 4
-    Other = 5
+class PacketStage(StrEnum):
+    Configuration = "configuration"
+    Handshake = "handshake"
+    Status = "status"
+    Login = "login"
+    Play = "play"
 
 
 @dataclass
@@ -96,7 +119,7 @@ class Packet:
     packet_id: int
     identifier: Identifier
     stage: PacketStage
-    type: tuple[PacketType] | tuple[PacketType, PacketType]
+    type: PacketType
 
 
 def download_server(url: str = BASE_URL):
@@ -121,7 +144,10 @@ def download_server(url: str = BASE_URL):
 def generate_data():
     server_file = WORK_DIR / "server.jar"
 
-    f = open("mojang_data_generator_errors.log", "w+")
+    print("Generating data...")
+
+    f_err: TextIOWrapper = open("mojang_data_generator_errors.log", "w+")
+    f_out: TextIOWrapper = open("mojang_data_generator_output.log", "w+")
     subprocess.call(
         [
             "java",
@@ -131,14 +157,20 @@ def generate_data():
             "--all",
         ],
         cwd=WORK_DIR,
-        stderr=f,
+        stderr=f_err,
+        stdout=f_out,
     )
-    f.close()
+    f_err.close()
+    f_out.close()
+
+    print("Complete.")
 
 
 def parse(path_to_reports_dir: Path | str = Path("generated/reports")) -> list[Packet]:
     path_: Path = WORK_DIR / path_to_reports_dir
-    res: list[Packet] = None
+    res: list[Packet] = []
+
+    print("Parsing data...")
 
     if not path_.exists():
         raise RuntimeError(f"Path not found: {path_}")
@@ -153,26 +185,34 @@ def parse(path_to_reports_dir: Path | str = Path("generated/reports")) -> list[P
         packets_json_data_ = json.load(f)
 
     for packet_stage, side in packets_json_data_.items():
-        if side["clientbound"]:
+        try:
+            side["clientbound"]
             for identificator in side["clientbound"]:
                 res.append(
                     Packet(
-                        packet_id=side["clientbound"][identificator]["id"],
+                        packet_id=side["clientbound"][identificator]["protocol_id"],
                         stage=PacketStage(packet_stage),
                         identifier=Identifier(identificator),
                         type=(PacketType.Clientbound),
                     )
                 )
-        if side["serverbound"]:
+        except KeyError:
+            pass
+        try:
+            side["serverbound"]
             for identificator in side["serverbound"]:
                 res.append(
                     Packet(
-                        packet_id=side["serverbound"][identificator]["id"],
+                        packet_id=side["serverbound"][identificator]["protocol_id"],
                         stage=PacketStage(packet_stage),
                         identifier=Identifier(identificator),
                         type=(PacketType.Serverbound),
                     )
                 )
+        except KeyError:
+            pass
+
+    print("Complete.")
 
     return res
 
@@ -180,7 +220,39 @@ def parse(path_to_reports_dir: Path | str = Path("generated/reports")) -> list[P
 def gen_module(
     packets: list[Packet], path_to_module: Path | str = Path("protocol_generated.ixx")
 ):
-    pass
+    module_path_ = Path(path_to_module)
+    generated_code_: str = ""
+
+    print("Generating module...")
+
+    for packet in packets:
+        id_ = packet.packet_id
+        stage_ = packet.stage
+        type_ = packet.type
+        identifier_ = packet.identifier
+
+        (name_, path_) = identifier_
+
+        (spaces_, item_) = path_
+
+        if spaces_ is None:
+            generated_code_ += f"""\n
+            namespace {stage_.name}::{type_.name}::{name_} {{ 
+                struct {item_} {{ static constexpr std::uint32_t packet_id = {id_}; }};
+            }} // namespace {stage_.name}::{type_.name}::{name_}\n
+            """
+        else:
+            namespace_ = f"{stage_.name}::{type_.name}::{name_}::" + "::".join(spaces_)
+            generated_code_ += f"""\n
+            namespace {namespace_} {{ 
+                struct {item_} {{ static constexpr std::uint32_t packet_id = {id_}; }};
+            }} // namespace {namespace_}\n
+            """
+
+    with module_path_.open("w+") as f:
+        f.write(GEN_TEMPLATE.substitute(generated_code=generated_code_))
+
+    print("Complete.")
 
 
 def main():

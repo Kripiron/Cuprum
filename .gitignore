@@ -17,4 +17,7 @@ logs
 # MacOS Cache
 .DS_Store
 
+*_generated.*
+*_generated
+
 CMakeFiles
