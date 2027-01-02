@@ -1,4 +1,4 @@
-from _io import TextIOWrapper
+#!/bin/env python3
 import json
 import socket
 import subprocess
@@ -146,22 +146,22 @@ def generate_data():
 
     print("Generating data...")
 
-    f_err: TextIOWrapper = open("mojang_data_generator_errors.log", "w+")
-    f_out: TextIOWrapper = open("mojang_data_generator_output.log", "w+")
-    subprocess.call(
-        [
-            "java",
-            "-DbundlerMainClass=net.minecraft.data.Main",
-            "-jar",
-            server_file,
-            "--all",
-        ],
-        cwd=WORK_DIR,
-        stderr=f_err,
-        stdout=f_out,
-    )
-    f_err.close()
-    f_out.close()
+    with (
+        open("mojang_data_generator_errors.log", "w+") as f_err,
+        open("mojang_data_generator_output.log", "w+") as f_out,
+    ):
+        subprocess.call(
+            [
+                "java",
+                "-DbundlerMainClass=net.minecraft.data.Main",
+                "-jar",
+                server_file,
+                "--all",
+            ],
+            cwd=WORK_DIR,
+            stderr=f_err,
+            stdout=f_out,
+        )
 
     print("Complete.")
 
